@@ -8,6 +8,7 @@ router.post('/silver', authenticate, wholesaleJamaKharchController.createSilverT
 router.get('/silver', authenticate, wholesaleJamaKharchController.getSilverTransactions);
 router.get('/silver/analysis', authenticate, wholesaleJamaKharchController.getSilverAnalysis);
 router.get('/silver/pdf', authenticate, wholesaleJamaKharchController.downloadSilverPDF);
+router.put('/silver/:id', authenticate, wholesaleJamaKharchController.updateSilverTransaction);
 router.delete('/silver/:id', authenticate, wholesaleJamaKharchController.deleteSilverTransaction);
 
 // Cash routes
@@ -15,6 +16,7 @@ router.post('/cash', authenticate, wholesaleJamaKharchController.createCashTrans
 router.get('/cash', authenticate, wholesaleJamaKharchController.getCashTransactions);
 router.get('/cash/analysis', authenticate, wholesaleJamaKharchController.getCashAnalysis);
 router.get('/cash/pdf', authenticate, wholesaleJamaKharchController.downloadCashPDF);
+router.put('/cash/:id', authenticate, wholesaleJamaKharchController.updateCashTransaction);
 router.delete('/cash/:id', authenticate, wholesaleJamaKharchController.deleteCashTransaction);
 
 module.exports = router;

@@ -202,6 +202,46 @@ exports.getSilverAnalysis = async (req, res) => {
   }
 };
 
+exports.updateSilverTransaction = async (req, res) => {
+  try {
+    const { id } = req.params;
+    const transaction = await WholesaleJamaKharchSilver.findByPk(id);
+    if (!transaction) {
+      return res.status(404).json({
+        status: 'error',
+        message: 'Transaction not found'
+      });
+    }
+
+    const { date, silverType, silverWeight, grossWeight, touch, totalSilver, formNo, name, description, type } = req.body;
+    await transaction.update({
+      date: date !== undefined ? date : transaction.date,
+      silverType: silverType !== undefined ? silverType : transaction.silverType,
+      silverWeight: silverWeight !== undefined ? silverWeight : transaction.silverWeight,
+      grossWeight: grossWeight !== undefined ? grossWeight : transaction.grossWeight,
+      touch: touch !== undefined ? touch : transaction.touch,
+      totalSilver: totalSilver !== undefined ? totalSilver : transaction.totalSilver,
+      formNo: formNo !== undefined ? formNo : transaction.formNo,
+      name: name !== undefined ? name : transaction.name,
+      description: description !== undefined ? description : transaction.description,
+      type: type !== undefined ? type : transaction.type
+    });
+
+    res.json({
+      status: 'success',
+      message: 'Silver transaction updated successfully',
+      data: transaction
+    });
+  } catch (error) {
+    console.error('Error updating silver transaction:', error);
+    res.status(500).json({
+      status: 'error',
+      message: 'Failed to update transaction',
+      error: error.message
+    });
+  }
+};
+
 exports.deleteSilverTransaction = async (req, res) => {
   try {
     const { id } = req.params;
@@ -407,6 +447,41 @@ exports.getCashAnalysis = async (req, res) => {
     res.status(500).json({
       status: 'error',
       message: 'Failed to fetch cash analysis',
+      error: error.message
+    });
+  }
+};
+
+exports.updateCashTransaction = async (req, res) => {
+  try {
+    const { id } = req.params;
+    const transaction = await WholesaleJamaKharchCash.findByPk(id);
+    if (!transaction) {
+      return res.status(404).json({
+        status: 'error',
+        message: 'Transaction not found'
+      });
+    }
+
+    const { date, amount, name, description, type } = req.body;
+    await transaction.update({
+      date: date !== undefined ? date : transaction.date,
+      amount: amount !== undefined ? amount : transaction.amount,
+      name: name !== undefined ? name : transaction.name,
+      description: description !== undefined ? description : transaction.description,
+      type: type !== undefined ? type : transaction.type
+    });
+
+    res.json({
+      status: 'success',
+      message: 'Cash transaction updated successfully',
+      data: transaction
+    });
+  } catch (error) {
+    console.error('Error updating cash transaction:', error);
+    res.status(500).json({
+      status: 'error',
+      message: 'Failed to update transaction',
       error: error.message
     });
   }
