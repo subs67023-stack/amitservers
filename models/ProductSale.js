@@ -30,6 +30,16 @@ const ProductSale = sequelize.define('ProductSale', {
         allowNull: false,
         defaultValue: 'wholesale'
     },
+    totalPieces: {
+        type: DataTypes.INTEGER,
+        allowNull: false,
+        defaultValue: 0
+    },
+    settledPieces: {
+        type: DataTypes.INTEGER,
+        allowNull: false,
+        defaultValue: 0
+    },
     totalNetWeight: {
         type: DataTypes.DECIMAL(10, 3),
         allowNull: false,

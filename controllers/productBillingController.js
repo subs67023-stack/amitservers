@@ -171,6 +171,7 @@ exports.createSale = async (req, res) => {
         }
 
         // Calculations
+        let totalPieces = 0;
         let totalNetWeight = 0;
         let totalWastage = 0;
         let totalSilverWeight = 0;
@@ -178,6 +179,7 @@ exports.createSale = async (req, res) => {
         let subtotal = 0;
 
         const itemsData = items.map(item => {
+            const pieces = parseInt(item.pieces) || 1;
             const grossWeight = parseFloat(item.grossWeight);
             const netWeight = parseFloat(item.netWeight);
             const wastage = parseFloat(item.wastage || 0);
@@ -188,6 +190,7 @@ exports.createSale = async (req, res) => {
             const laborCharges = (grossWeight / 1000) * laborRatePerKg;
             const itemAmount = (silverWeight * parseFloat(silverRate)) + laborCharges;
 
+            totalPieces += pieces;
             totalNetWeight += netWeight;
             totalWastage += wastage;
             totalSilverWeight += silverWeight;
@@ -196,6 +199,7 @@ exports.createSale = async (req, res) => {
 
             return {
                 ...item,
+                pieces,
                 grossWeight,
                 netWeight,
                 wastage,
@@ -225,10 +229,14 @@ exports.createSale = async (req, res) => {
         customer.balanceSilver = silverBalanceAfter;
         await customer.save({ transaction: t });
 
+        const reqSettledPieces = parseInt(req.body.settledPieces || paymentDetails?.settledPieces || 0);
+
         const sale = await ProductSale.create({
             voucherNumber,
             customerId,
             billingType,
+            totalPieces,
+            settledPieces: reqSettledPieces,
             saleDate: effectiveDate,
             silverRate,
             totalNetWeight,
@@ -481,13 +489,16 @@ exports.addPayment = async (req, res) => {
             paymentMode = 'cash',
             referenceNumber = '',
             notes = '',
-            cashForSilver // { weight, rate }
+            cashForSilver, // { weight, rate }
+            settledPieces = 0 // Number of pieces settled
         } = req.body;
 
-        // Validation (At least one must be > 0)
-        // Note: amount is already negative-capable logic below, but input should be positive
-        if ((!amount || amount <= 0) && (!paidSilver || paidSilver <= 0) && (!cashForSilver || cashForSilver.weight <= 0)) {
-            // allow if specifically handling logic
+        const pcsNum = parseInt(settledPieces || 0);
+
+        // Validation (At least one must be > 0 or pieces settled)
+        if ((!amount || amount <= 0) && (!paidSilver || paidSilver <= 0) && (!cashForSilver || cashForSilver.weight <= 0) && pcsNum <= 0) {
+            await t.rollback();
+            return res.status(400).json({ success: false, message: 'Please enter payment amount, silver, or settled pieces' });
         }
 
         const sale = await ProductSale.findByPk(saleId, { transaction: t });
@@ -497,6 +508,15 @@ exports.addPayment = async (req, res) => {
         }
 
         const customer = await ProductCustomer.findByPk(sale.customerId, { transaction: t });
+
+        let finalNotes = notes || '';
+        if (pcsNum > 0) {
+            finalNotes += (finalNotes ? '\n' : '') + `[Settled Pieces: ${pcsNum}]`;
+            const currentSettled = parseInt(sale.settledPieces || 0);
+            await sale.update({ settledPieces: currentSettled + pcsNum }, { transaction: t });
+        }
+
+        let transactionCreated = false;
 
         // 1. Handle Cash Payment
         if (parseFloat(amount) > 0) {
@@ -509,18 +529,18 @@ exports.addPayment = async (req, res) => {
                 type: 'payment',
                 amount: -parseFloat(amount), // Negative for payment
                 paymentMode: 'cash',
+                pieces: pcsNum > 0 ? pcsNum : 0,
                 referenceNumber,
                 balanceLaborBefore: laborBalanceBefore,
                 balanceLaborAfter: laborBalanceAfter,
                 balanceSilverBefore: parseFloat(customer.balanceSilver || 0),
                 balanceSilverAfter: parseFloat(customer.balanceSilver || 0),
-                //balanceBefore: laborBalanceBefore,
-                //balanceAfter: laborBalanceAfter,
-                notes: notes,
+                notes: finalNotes,
                 createdBy: req.user?.id || 1
             }, { transaction: t });
 
             customer.balanceLabor = laborBalanceAfter;
+            transactionCreated = true;
 
             // Update Sale Paid Amount
             const newPaidAmount = parseFloat(sale.paidAmount || 0) + parseFloat(amount);
@@ -538,18 +558,36 @@ exports.addPayment = async (req, res) => {
                 type: 'payment',
                 silverWeight: -parseFloat(paidSilver),
                 paymentMode: 'silver',
+                pieces: (!transactionCreated && pcsNum > 0) ? pcsNum : 0,
                 balanceSilverBefore: silverBalanceBefore,
                 balanceSilverAfter: silverBalanceAfter,
                 balanceLaborBefore: parseFloat(customer.balanceLabor || 0),
                 balanceLaborAfter: parseFloat(customer.balanceLabor || 0),
-                notes: notes + ' (Silver Payment)',
+                notes: finalNotes + ' (Silver Payment)',
                 createdBy: req.user?.id || 1
             }, { transaction: t });
 
             customer.balanceSilver = silverBalanceAfter;
+            transactionCreated = true;
         }
 
-        // 3. Handle Cash For Silver (If implemented later)
+        // 3. If pieces settled without cash/silver payment
+        if (!transactionCreated && pcsNum > 0) {
+            await ProductTransaction.create({
+                customerId: sale.customerId,
+                saleId: sale.id,
+                type: 'payment',
+                amount: 0,
+                silverWeight: 0,
+                pieces: pcsNum,
+                balanceLaborBefore: parseFloat(customer.balanceLabor || 0),
+                balanceLaborAfter: parseFloat(customer.balanceLabor || 0),
+                balanceSilverBefore: parseFloat(customer.balanceSilver || 0),
+                balanceSilverAfter: parseFloat(customer.balanceSilver || 0),
+                notes: finalNotes,
+                createdBy: req.user?.id || 1
+            }, { transaction: t });
+        }
 
         await customer.save({ transaction: t });
         await t.commit();

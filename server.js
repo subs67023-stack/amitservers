@@ -201,6 +201,30 @@ const startServer = async () => {
       }
     }
 
+    // Auto-migration for Product Billing Pieces
+    try {
+      const [colTotalPieces] = await sequelize.query("SHOW COLUMNS FROM `product_sales` LIKE 'totalPieces'");
+      if (colTotalPieces.length === 0) {
+        console.log("🔄 Adding totalPieces column to product_sales...");
+        await sequelize.query("ALTER TABLE `product_sales` ADD COLUMN `totalPieces` INT NOT NULL DEFAULT 0 AFTER `billingType`");
+        console.log("✅ Added totalPieces column to product_sales");
+      }
+      const [colSettledPieces] = await sequelize.query("SHOW COLUMNS FROM `product_sales` LIKE 'settledPieces'");
+      if (colSettledPieces.length === 0) {
+        console.log("🔄 Adding settledPieces column to product_sales...");
+        await sequelize.query("ALTER TABLE `product_sales` ADD COLUMN `settledPieces` INT NOT NULL DEFAULT 0 AFTER `totalPieces`");
+        console.log("✅ Added settledPieces column to product_sales");
+      }
+      const [colTxnPieces] = await sequelize.query("SHOW COLUMNS FROM `product_transactions` LIKE 'pieces'");
+      if (colTxnPieces.length === 0) {
+        console.log("🔄 Adding pieces column to product_transactions...");
+        await sequelize.query("ALTER TABLE `product_transactions` ADD COLUMN `pieces` INT NULL DEFAULT 0 AFTER `silverWeight`");
+        console.log("✅ Added pieces column to product_transactions");
+      }
+    } catch (e) {
+      console.log("ℹ️ product billing pieces check:", e.message);
+    }
+
     await sequelize.sync();
     console.log('✅ Database tables synchronized');
   } catch (error) {

@@ -52,6 +52,11 @@ const ProductTransaction = sequelize.define('ProductTransaction', {
         allowNull: true,
         defaultValue: 0
     },
+    pieces: {
+        type: DataTypes.INTEGER,
+        allowNull: true,
+        defaultValue: 0
+    },
     paymentMode: {
         type: DataTypes.ENUM('cash', 'card', 'upi', 'bank_transfer', 'cheque'),
         allowNull: true
