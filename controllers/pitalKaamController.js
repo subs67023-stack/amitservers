@@ -312,7 +312,7 @@ exports.createVeekhari = async (req, res) => {
       }];
     }
 
-    const parsedTakenRate = takenRatePerKg !== undefined && takenRatePerKg !== '' && takenRatePerKg !== null
+    const parsedTakenRate = takenRatePerKg !== undefined && takenRatePerKg !== '' && takenRatePerKg !== null && !isNaN(parseFloat(takenRatePerKg)) && parseFloat(takenRatePerKg) > 0
       ? parseFloat(takenRatePerKg)
       : null;
 
@@ -324,7 +324,7 @@ exports.createVeekhari = async (req, res) => {
     let costAmount = null;
     let profit = null;
 
-    if (parsedTakenRate !== null && !isNaN(parsedTakenRate)) {
+    if (parsedTakenRate !== null) {
       costAmount = Number((parsedKg * parsedTakenRate).toFixed(2));
       profit = Number((total - costAmount).toFixed(2));
     }
@@ -405,11 +405,11 @@ exports.updateEntry = async (req, res) => {
     let profit = entry.profit;
 
     if (entry.entryType === 'veekhari') {
-      if (takenRatePerKg !== undefined && takenRatePerKg !== '' && takenRatePerKg !== null) {
+      if (takenRatePerKg !== undefined && takenRatePerKg !== '' && takenRatePerKg !== null && !isNaN(parseFloat(takenRatePerKg)) && parseFloat(takenRatePerKg) > 0) {
         parsedTakenRate = parseFloat(takenRatePerKg);
         costAmount = Number((parsedKg * parsedTakenRate).toFixed(2));
         profit = Number((total - costAmount).toFixed(2));
-      } else if (takenRatePerKg === null || takenRatePerKg === '') {
+      } else {
         parsedTakenRate = null;
         costAmount = null;
         profit = null;

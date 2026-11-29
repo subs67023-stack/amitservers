@@ -54,7 +54,7 @@ const WholesaleProduct = sequelize.define('WholesaleProduct', {
     stamp: {
         type: DataTypes.STRING(100),
         allowNull: true,
-        defaultValue: '-'
+        defaultValue: null
     }
 }, {
     tableName: 'wholesale_products',

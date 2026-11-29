@@ -302,16 +302,16 @@ exports.createRegularSale = async (req, res) => {
         stamp:
           item.stamp && String(item.stamp).trim()
             ? String(item.stamp).trim()
-            : '-',
-        pieces: item.pieces || 1,
-        grossWeight,
-        stoneWeight,
-        netWeight,
-        wastage,
-        touch,
-        silverWeight,
-        laborRatePerKg,
-        laborCharges
+            : null,
+        pieces: parseInt(item.pieces) || 0,
+        grossWeight: grossWeight || 0,
+        stoneWeight: stoneWeight || 0,
+        netWeight: netWeight || 0,
+        wastage: wastage || 0,
+        touch: touch || 0,
+        silverWeight: silverWeight || 0,
+        laborRatePerKg: laborRatePerKg || 0,
+        laborCharges: laborCharges || 0
       };
     });
 
@@ -432,8 +432,8 @@ exports.createRegularSale = async (req, res) => {
       const fine = parseFloat(sp.fine || 0);
       const weight = parseFloat(sp.weight || 0);
       const touch = parseFloat(sp.touch || sp.tounch || 0);
-      const fromNo = sp.fromNo || '';
-      const name = sp.name || '';
+      const fromNo = sp.fromNo && String(sp.fromNo).trim() ? String(sp.fromNo).trim() : null;
+      const name = sp.name && String(sp.name).trim() ? String(sp.name).trim() : null;
 
       if (fine > 0) {
         let txnNotes = `Silver Payment: ${fine.toFixed(3)}g`;
@@ -1465,11 +1465,11 @@ exports.createSilverTaken = async (req, res) => {
 
     const record = await SilverTakenRecord.create({
       regularCustomerId,
-      fromNo,
-      weight,
-      touch,
-      fine,
-      notes,
+      fromNo: fromNo && String(fromNo).trim() ? String(fromNo).trim() : null,
+      weight: parseFloat(weight) || 0,
+      touch: parseFloat(touch) || 0,
+      fine: parseFloat(fine) || 0,
+      notes: notes && String(notes).trim() ? String(notes).trim() : null,
       createdBy: req.user?.id || 1
     });
 

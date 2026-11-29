@@ -31,7 +31,7 @@ const SaleItem = sequelize.define('SaleItem', {
   stamp: {
     type: DataTypes.STRING(100),
     allowNull: true,
-    defaultValue: '-'
+    defaultValue: null
   },
   pieces: {
     type: DataTypes.INTEGER,

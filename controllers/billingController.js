@@ -272,7 +272,7 @@ exports.addWholesaleProduct = async (req, res) => {
         const stone = parseFloat(item.stoneWeight !== undefined && item.stoneWeight !== '' ? item.stoneWeight : (item.perPieceWeight || 0));
         const net = parseFloat(item.netWeight !== undefined && item.netWeight !== '' ? item.netWeight : Math.max(0, gross - stone));
         const ppWt = pcs > 0 ? parseFloat((stone / pcs).toFixed(3)) : 0;
-        const stampVal = item.stamp && item.stamp.trim() ? item.stamp.trim() : '-';
+        const stampVal = item.stamp && item.stamp.trim() ? item.stamp.trim() : null;
 
         const product = await WholesaleProduct.create({
           name: item.name,
@@ -297,7 +297,7 @@ exports.addWholesaleProduct = async (req, res) => {
     const stone = parseFloat(stoneWeight !== undefined && stoneWeight !== '' ? stoneWeight : (perPieceWeight || 0));
     const net = parseFloat(netWeight !== undefined && netWeight !== '' ? netWeight : Math.max(0, gross - stone));
     const ppWt = pcs > 0 ? parseFloat((stone / pcs).toFixed(3)) : 0;
-    const stampVal = stamp && stamp.trim() ? stamp.trim() : '-';
+    const stampVal = stamp && stamp.trim() ? stamp.trim() : null;
 
     const product = await WholesaleProduct.create({
       name,
@@ -570,17 +570,17 @@ exports.createSale = async (req, res) => {
       saleId: sale.id,
       productId: item.productId || null,
       description: item.description,
-      pieces: item.pieces || 1,
-      grossWeight: item.grossWeight,
-      stoneWeight: item.stoneWeight || 0,
-      netWeight: item.netWeight,
-      wastage: item.wastage,
-      touch: item.touch,
-      silverWeight: item.silverWeight,
-      laborRatePerKg: item.laborRatePerKg,
-      laborCharges: item.laborCharges,
-      itemAmount: item.itemAmount,
-      stamp: item.stamp || '-'
+      pieces: parseInt(item.pieces) || 0,
+      grossWeight: parseFloat(item.grossWeight) || 0,
+      stoneWeight: parseFloat(item.stoneWeight) || 0,
+      netWeight: parseFloat(item.netWeight) || 0,
+      wastage: parseFloat(item.wastage) || 0,
+      touch: parseFloat(item.touch) || 0,
+      silverWeight: item.silverWeight || 0,
+      laborRatePerKg: parseFloat(item.laborRatePerKg) || 0,
+      laborCharges: item.laborCharges || 0,
+      itemAmount: item.itemAmount || 0,
+      stamp: item.stamp && String(item.stamp).trim() ? String(item.stamp).trim() : null
     }));
 
     await SaleItem.bulkCreate(saleItems, { transaction: t });
