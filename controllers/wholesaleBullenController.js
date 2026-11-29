@@ -61,9 +61,11 @@ exports.createBullen = async (req, res) => {
       formNo, 
       bullenName, 
       weight, 
+      totalWeight,
       touch, 
       bhav, 
       badal, 
+      badalUnit = 'g',
       rawSilver, 
       gutReturn,
       description 
@@ -72,19 +74,34 @@ exports.createBullen = async (req, res) => {
     let fine = null;
     let totalAmount = null;
     let totalSilver = null;
+    let computedTotalWeight = null;
 
     if (transactionType === 'badal') {
       // Type 3: Badal
       if (saleType === 'gut') {
-        // Gut Badal: Total Silver = Raw Silver * Touch / 100
+        // Gut Badal: Total Weight = Weight + Badal
+        const w = parseFloat(weight) || 0;
+        const b = parseFloat(badal) || 0;
+        computedTotalWeight = (w > 0 || b > 0) ? Number((w + b).toFixed(3)) : null;
+
+        // Total Silver = Raw Silver * Touch / 100
         if (rawSilver && touch) {
           totalSilver = Math.round((parseFloat(rawSilver) * parseFloat(touch)) / 100);
         }
       } else if (saleType === 'kach') {
         // Kachi Badal: Fine = Weight * Touch / 100
-        if (weight && touch) {
-          fine = Math.round((parseFloat(weight) * parseFloat(touch)) / 100);
+        const w = parseFloat(weight || rawSilver) || 0;
+        const t = parseFloat(touch) || 0;
+        if (w > 0 && t > 0) {
+          fine = Math.round((w * t) / 100);
         }
+      } else if (saleType === 'kach_to_kach') {
+        // Kachi to Kachi Badal: Fine = Raw Silver * Touch / 100
+        const r = parseFloat(rawSilver) || 0;
+        const t = parseFloat(touch) || 0;
+        const calcFine = r > 0 && t > 0 ? Math.round((r * t) / 100) : null;
+        fine = calcFine !== null ? calcFine : (parseFloat(weight) || null);
+        totalSilver = fine;
       }
     } else {
       // Type 1 & 2
@@ -103,18 +120,20 @@ exports.createBullen = async (req, res) => {
       date,
       transactionType: transactionType || 'sale',
       saleType,
-      formNo: saleType === 'kach' ? formNo : null,
+      formNo: (saleType === 'kach' || saleType === 'kach_to_kach' || (transactionType === 'badal' && saleType === 'gut')) ? (formNo || null) : null,
       bullenName,
-      weight,
-      touch: (saleType === 'kach' || transactionType === 'badal') ? touch : null,
+      weight: parseFloat(weight) || (saleType === 'kach_to_kach' ? (fine || null) : null),
+      totalWeight: computedTotalWeight || (totalWeight ? parseFloat(totalWeight) : null),
+      touch: (saleType === 'kach' || saleType === 'kach_to_kach' || transactionType === 'badal') ? (parseFloat(touch) || null) : null,
       fine: fine !== null ? Math.round(fine) : null,
-      bhav: transactionType === 'badal' ? null : bhav,
+      bhav: transactionType === 'badal' ? null : (parseFloat(bhav) || null),
       totalAmount: totalAmount ? totalAmount.toFixed(2) : null,
-      badal: transactionType === 'badal' ? badal : null,
-      rawSilver: (transactionType === 'badal' && saleType === 'gut') ? rawSilver : null,
+      badal: transactionType === 'badal' ? (parseFloat(badal) || null) : null,
+      badalUnit: transactionType === 'badal' ? (badalUnit || 'g') : 'g',
+      rawSilver: (transactionType === 'badal') ? (parseFloat(rawSilver || weight) || null) : null,
       totalSilver: totalSilver !== null ? Math.round(totalSilver) : null,
-      gutReturn: (transactionType === 'badal' && saleType === 'kach') ? gutReturn : null,
-      description
+      gutReturn: (transactionType === 'badal' && saleType === 'kach') ? (parseFloat(gutReturn) || null) : null,
+      description: description && String(description).trim() ? String(description).trim() : null
     });
 
     res.json({
@@ -225,21 +244,35 @@ exports.exportToExcel = async (req, res) => {
           { header: 'Bullen Name', key: 'bullenName', width: 20 },
           { header: 'Weight (g)', key: 'weight', width: 12 },
           { header: 'Badal (g)', key: 'badal', width: 12 },
+          { header: 'Total Weight (g)', key: 'totalWeight', width: 15 },
+          { header: 'From No', key: 'formNo', width: 15 },
           { header: 'Raw Silver (g)', key: 'rawSilver', width: 15 },
-          { header: 'Touch', key: 'touch', width: 10 },
+          { header: 'Touch (%)', key: 'touch', width: 10 },
           { header: 'Total Silver (g)', key: 'totalSilver', width: 15 },
+          { header: 'Description', key: 'description', width: 30 }
+        ];
+      } else if (saleType === 'kach_to_kach') {
+        // Kachi to Kachi columns
+        worksheet.columns = [
+          { header: 'Date', key: 'date', width: 12 },
+          { header: 'From No', key: 'formNo', width: 15 },
+          { header: 'Bullen Name', key: 'bullenName', width: 20 },
+          { header: 'Raw Silver (g)', key: 'rawSilver', width: 15 },
+          { header: 'Touch (%)', key: 'touch', width: 10 },
+          { header: 'Fine Weight (g)', key: 'weight', width: 15 },
+          { header: 'Badal', key: 'badalDisplay', width: 15 },
           { header: 'Description', key: 'description', width: 30 }
         ];
       } else {
         // Kachi Badal columns
         worksheet.columns = [
           { header: 'Date', key: 'date', width: 12 },
-          { header: 'Form No', key: 'formNo', width: 15 },
+          { header: 'From No', key: 'formNo', width: 15 },
           { header: 'Bullen Name', key: 'bullenName', width: 20 },
-          { header: 'Weight (g)', key: 'weight', width: 12 },
-          { header: 'Touch', key: 'touch', width: 10 },
-          { header: 'Fine (g)', key: 'fine', width: 12 },
-          { header: 'Badal (g)', key: 'badal', width: 12 },
+          { header: 'Raw Silver (g)', key: 'weight', width: 15 },
+          { header: 'Touch (%)', key: 'touch', width: 10 },
+          { header: 'Total Fine (g)', key: 'fine', width: 12 },
+          { header: 'Badal', key: 'badalDisplay', width: 15 },
           { header: 'Gut Return (g)', key: 'gutReturn', width: 15 },
           { header: 'Description', key: 'description', width: 30 }
         ];
@@ -262,6 +295,13 @@ exports.exportToExcel = async (req, res) => {
 
     // Add data
     entries.forEach(entry => {
+      const badalText = entry.badal
+        ? `${parseFloat(entry.badal)} ${entry.badalUnit === 'rs' ? '₹' : 'g'}`
+        : '-';
+      const totWeight = entry.totalWeight
+        ? parseFloat(entry.totalWeight).toFixed(3)
+        : (entry.weight && entry.badal ? (parseFloat(entry.weight) + parseFloat(entry.badal)).toFixed(3) : '-');
+
       if (entry.transactionType === 'badal') {
         if (entry.saleType === 'gut') {
           worksheet.addRow({
@@ -269,9 +309,22 @@ exports.exportToExcel = async (req, res) => {
             bullenName: entry.bullenName,
             weight: entry.weight ? parseFloat(entry.weight).toFixed(3) : '-',
             badal: entry.badal ? parseFloat(entry.badal).toFixed(3) : '-',
+            totalWeight: totWeight,
+            formNo: entry.formNo || '-',
             rawSilver: entry.rawSilver ? parseFloat(entry.rawSilver).toFixed(3) : '-',
             touch: entry.touch ? parseFloat(entry.touch).toFixed(2) : '-',
             totalSilver: entry.totalSilver ? parseFloat(entry.totalSilver).toFixed(3) : '-',
+            description: entry.description || '-'
+          });
+        } else if (entry.saleType === 'kach_to_kach') {
+          worksheet.addRow({
+            date: entry.date,
+            formNo: entry.formNo || '-',
+            bullenName: entry.bullenName,
+            rawSilver: entry.rawSilver ? parseFloat(entry.rawSilver).toFixed(3) : (entry.weight ? parseFloat(entry.weight).toFixed(3) : '-'),
+            touch: entry.touch ? parseFloat(entry.touch).toFixed(2) : '-',
+            weight: entry.fine ? parseFloat(entry.fine).toFixed(3) : (entry.weight ? parseFloat(entry.weight).toFixed(3) : '-'),
+            badalDisplay: badalText,
             description: entry.description || '-'
           });
         } else {
@@ -279,10 +332,10 @@ exports.exportToExcel = async (req, res) => {
             date: entry.date,
             formNo: entry.formNo || '-',
             bullenName: entry.bullenName,
-            weight: entry.weight ? parseFloat(entry.weight).toFixed(3) : '-',
+            weight: entry.weight ? parseFloat(entry.weight).toFixed(3) : (entry.rawSilver ? parseFloat(entry.rawSilver).toFixed(3) : '-'),
             touch: entry.touch ? parseFloat(entry.touch).toFixed(2) : '-',
             fine: entry.fine ? parseFloat(entry.fine).toFixed(3) : '-',
-            badal: entry.badal ? parseFloat(entry.badal).toFixed(3) : '-',
+            badalDisplay: badalText,
             gutReturn: entry.gutReturn ? parseFloat(entry.gutReturn).toFixed(3) : '-',
             description: entry.description || '-'
           });

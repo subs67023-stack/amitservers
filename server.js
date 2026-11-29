@@ -172,6 +172,35 @@ const startServer = async () => {
       console.log('ℹ️ sale_items stamp check:', e.message);
     }
 
+    // Auto-migrate bullen schemas for regular_bullen and wholesale_bullen
+    for (const table of ['regular_bullen', 'wholesale_bullen']) {
+      try {
+        await sequelize.query(`ALTER TABLE \`${table}\` MODIFY COLUMN \`saleType\` VARCHAR(50) NULL`);
+      } catch (e) {
+        console.log(`ℹ️ ${table} saleType modify:`, e.message);
+      }
+      try {
+        const [colTotalWeight] = await sequelize.query(`SHOW COLUMNS FROM \`${table}\` LIKE 'totalWeight'`);
+        if (colTotalWeight.length === 0) {
+          console.log(`🔄 Adding totalWeight column to ${table}...`);
+          await sequelize.query(`ALTER TABLE \`${table}\` ADD COLUMN \`totalWeight\` DECIMAL(10,3) NULL AFTER \`weight\``);
+          console.log(`✅ Added totalWeight column to ${table}`);
+        }
+      } catch (e) {
+        console.log(`ℹ️ ${table} totalWeight check:`, e.message);
+      }
+      try {
+        const [colBadalUnit] = await sequelize.query(`SHOW COLUMNS FROM \`${table}\` LIKE 'badalUnit'`);
+        if (colBadalUnit.length === 0) {
+          console.log(`🔄 Adding badalUnit column to ${table}...`);
+          await sequelize.query(`ALTER TABLE \`${table}\` ADD COLUMN \`badalUnit\` VARCHAR(10) NULL DEFAULT 'g' AFTER \`badal\``);
+          console.log(`✅ Added badalUnit column to ${table}`);
+        }
+      } catch (e) {
+        console.log(`ℹ️ ${table} badalUnit check:`, e.message);
+      }
+    }
+
     await sequelize.sync();
     console.log('✅ Database tables synchronized');
   } catch (error) {

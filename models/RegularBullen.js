@@ -18,14 +18,14 @@ const RegularBullen = sequelize.define('RegularBullen', {
     allowNull: false
   },
   saleType: {
-    type: DataTypes.ENUM('gut', 'kach'),
+    type: DataTypes.STRING(50),
     allowNull: true,
-    comment: 'For Type 1, 2 & 3'
+    comment: 'gut | kach | kach_to_kach'
   },
   formNo: {
     type: DataTypes.STRING,
     allowNull: true,
-    comment: 'For kach sale/purchase/badal'
+    comment: 'For kach / gut badal / kach_to_kach'
   },
   bullenName: {
     type: DataTypes.STRING,
@@ -36,15 +36,20 @@ const RegularBullen = sequelize.define('RegularBullen', {
     allowNull: true,
     comment: 'Weight in grams (All types)'
   },
+  totalWeight: {
+    type: DataTypes.DECIMAL(10, 3),
+    allowNull: true,
+    comment: 'Auto calculated: weight + badal (Gut Badal)'
+  },
   touch: {
     type: DataTypes.DECIMAL(5, 2),
     allowNull: true,
-    comment: 'Touch percentage (Type 2 kach & Type 3)'
+    comment: 'Touch percentage'
   },
   fine: {
     type: DataTypes.DECIMAL(10, 3),
     allowNull: true,
-    comment: 'Auto calculated: (weight * touch) / 100'
+    comment: 'Auto calculated: (weight * touch) / 100 or fine silver'
   },
   bhav: {
     type: DataTypes.DECIMAL(10, 2),
@@ -60,7 +65,13 @@ const RegularBullen = sequelize.define('RegularBullen', {
   badal: {
     type: DataTypes.DECIMAL(10, 3),
     allowNull: true,
-    comment: 'Badal in grams (Type 3 only)'
+    comment: 'Badal in grams or amount (Type 3 only)'
+  },
+  badalUnit: {
+    type: DataTypes.STRING(10),
+    allowNull: true,
+    defaultValue: 'g',
+    comment: 'Unit for badal: g (grams) or rs (₹)'
   },
   rawSilver: {
     type: DataTypes.DECIMAL(10, 3),
