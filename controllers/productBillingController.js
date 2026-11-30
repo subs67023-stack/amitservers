@@ -178,17 +178,23 @@ exports.createSale = async (req, res) => {
         let totalLaborCharges = 0;
         let subtotal = 0;
 
-        const itemsData = items.map(item => {
+        const validRawItems = (items || []).filter(item => item && (
+            (item.description && String(item.description).trim()) ||
+            (item.productId && String(item.productId).trim()) ||
+            parseFloat(item.grossWeight) > 0
+        ));
+
+        const itemsData = validRawItems.map(item => {
             const pieces = parseInt(item.pieces) || 1;
-            const grossWeight = parseFloat(item.grossWeight);
-            const netWeight = parseFloat(item.netWeight);
+            const grossWeight = parseFloat(item.grossWeight) || 0;
+            const netWeight = parseFloat(item.netWeight) || 0;
             const wastage = parseFloat(item.wastage || 0);
             const touch = parseFloat(item.touch || 0);
             const laborRatePerKg = parseFloat(item.laborRatePerKg || 0);
 
             const silverWeight = Math.round(((touch + wastage) * netWeight) / 100);
             const laborCharges = (grossWeight / 1000) * laborRatePerKg;
-            const itemAmount = (silverWeight * parseFloat(silverRate)) + laborCharges;
+            const itemAmount = (silverWeight * parseFloat(silverRate || 0)) + laborCharges;
 
             totalPieces += pieces;
             totalNetWeight += netWeight;
@@ -275,7 +281,9 @@ exports.createSale = async (req, res) => {
             itemAmount: item.itemAmount
         }));
 
-        await ProductSaleItem.bulkCreate(saleItems, { transaction: t });
+        if (saleItems.length > 0) {
+            await ProductSaleItem.bulkCreate(saleItems, { transaction: t });
+        }
 
         // Create Transaction (Type: SALE = JAMA)
         await ProductTransaction.create({

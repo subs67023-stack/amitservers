@@ -426,9 +426,11 @@ exports.createSale = async (req, res) => {
     let totalLaborCharges = 0;
     let subtotal = 0;
 
-    const itemsData = items.map(item => {
-      const grossWeight = parseFloat(item.grossWeight);
-      const netWeight = parseFloat(item.netWeight);
+    const validRawItems = (items || []).filter(item => item && ((item.description && String(item.description).trim()) || parseFloat(item.grossWeight) > 0));
+
+    const itemsData = validRawItems.map(item => {
+      const grossWeight = parseFloat(item.grossWeight) || 0;
+      const netWeight = parseFloat(item.netWeight) || 0;
       const wastage = parseFloat(item.wastage || 0);
       const touch = parseFloat(item.touch || 0);
       const laborRatePerKg = parseFloat(item.laborRatePerKg || 0);
@@ -542,7 +544,7 @@ exports.createSale = async (req, res) => {
     }, { transaction: t });
 
     // Update Inventory (Wholesale Products)
-    for (const item of items) {
+    for (const item of validRawItems) {
       if (item.productId) {
         const product = await WholesaleProduct.findByPk(item.productId, { transaction: t });
         if (product) {
@@ -583,7 +585,9 @@ exports.createSale = async (req, res) => {
       stamp: item.stamp && String(item.stamp).trim() ? String(item.stamp).trim() : null
     }));
 
-    await SaleItem.bulkCreate(saleItems, { transaction: t });
+    if (saleItems.length > 0) {
+      await SaleItem.bulkCreate(saleItems, { transaction: t });
+    }
 
     // 5. Create Transactions
 

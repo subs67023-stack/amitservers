@@ -280,7 +280,14 @@ exports.createRegularSale = async (req, res) => {
     let totalSilverWeight = 0;
     let totalLaborCharges = 0;
 
-    const itemsData = items.map(item => {
+    const validItems = (items || []).filter(
+      item =>
+        item &&
+        ((item.description && String(item.description).trim()) ||
+          parseFloat(item.grossWeight) > 0)
+    );
+
+    const itemsData = validItems.map(item => {
       const grossWeight = parseFloat(item.grossWeight);
       const stoneWeight = parseFloat(item.stoneWeight || 0);
       const netWeight = grossWeight - stoneWeight;
@@ -394,13 +401,15 @@ exports.createRegularSale = async (req, res) => {
       { transaction: t }
     );
 
-    await RegularSaleItem.bulkCreate(
-      itemsData.map(i => ({
-        ...i,
-        regularSaleId: sale.id
-      })),
-      { transaction: t }
-    );
+    if (itemsData.length > 0) {
+      await RegularSaleItem.bulkCreate(
+        itemsData.map(i => ({
+          ...i,
+          regularSaleId: sale.id
+        })),
+        { transaction: t }
+      );
+    }
 
     // Initial Sale Transaction
     await RegularTransaction.create(
