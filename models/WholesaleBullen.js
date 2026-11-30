@@ -88,6 +88,27 @@ const WholesaleBullen = sequelize.define('WholesaleBullen', {
     allowNull: true,
     comment: 'Gut Return in grams (Type 3 Kachi Badal only)'
   },
+  // Kachi to Kachi - Taken fields
+  takenFormNo: {
+    type: DataTypes.STRING,
+    allowNull: true,
+    comment: 'Taken From No (Kachi to Kachi Badal)'
+  },
+  takenSilverWeight: {
+    type: DataTypes.DECIMAL(10, 3),
+    allowNull: true,
+    comment: 'Taken Silver Weight in grams (Kachi to Kachi Badal)'
+  },
+  takenTouch: {
+    type: DataTypes.DECIMAL(5, 2),
+    allowNull: true,
+    comment: 'Taken Touch percentage (Kachi to Kachi Badal)'
+  },
+  takenTotal: {
+    type: DataTypes.DECIMAL(10, 3),
+    allowNull: true,
+    comment: 'Taken Total Fine Silver in grams (Kachi to Kachi Badal)'
+  },
   description: {
     type: DataTypes.TEXT,
     allowNull: true,

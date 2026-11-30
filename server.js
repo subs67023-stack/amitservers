@@ -199,6 +199,48 @@ const startServer = async () => {
       } catch (e) {
         console.log(`ℹ️ ${table} badalUnit check:`, e.message);
       }
+
+      // Check and add taken columns for kachi to kachi badal
+      try {
+        const [colTakenFormNo] = await sequelize.query(`SHOW COLUMNS FROM \`${table}\` LIKE 'takenFormNo'`);
+        if (colTakenFormNo.length === 0) {
+          console.log(`🔄 Adding takenFormNo column to ${table}...`);
+          await sequelize.query(`ALTER TABLE \`${table}\` ADD COLUMN \`takenFormNo\` VARCHAR(255) NULL AFTER \`gutReturn\``);
+          console.log(`✅ Added takenFormNo column to ${table}`);
+        }
+      } catch (e) {
+        console.log(`ℹ️ ${table} takenFormNo check:`, e.message);
+      }
+      try {
+        const [colTakenSilverWeight] = await sequelize.query(`SHOW COLUMNS FROM \`${table}\` LIKE 'takenSilverWeight'`);
+        if (colTakenSilverWeight.length === 0) {
+          console.log(`🔄 Adding takenSilverWeight column to ${table}...`);
+          await sequelize.query(`ALTER TABLE \`${table}\` ADD COLUMN \`takenSilverWeight\` DECIMAL(10,3) NULL AFTER \`takenFormNo\``);
+          console.log(`✅ Added takenSilverWeight column to ${table}`);
+        }
+      } catch (e) {
+        console.log(`ℹ️ ${table} takenSilverWeight check:`, e.message);
+      }
+      try {
+        const [colTakenTouch] = await sequelize.query(`SHOW COLUMNS FROM \`${table}\` LIKE 'takenTouch'`);
+        if (colTakenTouch.length === 0) {
+          console.log(`🔄 Adding takenTouch column to ${table}...`);
+          await sequelize.query(`ALTER TABLE \`${table}\` ADD COLUMN \`takenTouch\` DECIMAL(5,2) NULL AFTER \`takenSilverWeight\``);
+          console.log(`✅ Added takenTouch column to ${table}`);
+        }
+      } catch (e) {
+        console.log(`ℹ️ ${table} takenTouch check:`, e.message);
+      }
+      try {
+        const [colTakenTotal] = await sequelize.query(`SHOW COLUMNS FROM \`${table}\` LIKE 'takenTotal'`);
+        if (colTakenTotal.length === 0) {
+          console.log(`🔄 Adding takenTotal column to ${table}...`);
+          await sequelize.query(`ALTER TABLE \`${table}\` ADD COLUMN \`takenTotal\` DECIMAL(10,3) NULL AFTER \`takenTouch\``);
+          console.log(`✅ Added takenTotal column to ${table}`);
+        }
+      } catch (e) {
+        console.log(`ℹ️ ${table} takenTotal check:`, e.message);
+      }
     }
 
     // Auto-migration for Product Billing Pieces
